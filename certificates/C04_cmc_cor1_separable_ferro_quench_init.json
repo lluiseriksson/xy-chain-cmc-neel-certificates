@@ -1,0 +1,42 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C04",
+  "mode": "cmc_polyhedron_duality_audit",
+  "description": "Pre-quench ferromagnetic state (Sec. 5 of [1]): s=(16/100,98/100,95/100), omega=209/200 >= 1 with explicit Corollary 1 noise vector",
+  "s_x": [
+    4,
+    25
+  ],
+  "s_y": [
+    49,
+    50
+  ],
+  "s_z": [
+    19,
+    20
+  ],
+  "claimed_omega_cmc": [
+    209,
+    200
+  ],
+  "claimed_bsa_lower": [
+    0,
+    1
+  ],
+  "claimed_regime": "three_mode",
+  "claimed_entangled": false,
+  "claimed_noise_vector": [
+    [
+      21,
+      25
+    ],
+    [
+      1,
+      50
+    ],
+    [
+      7,
+      50
+    ]
+  ]
+}

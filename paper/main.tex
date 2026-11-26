@@ -1,0 +1,317 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\renewcommand{\thetheorem}{\Alph{theorem}}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\title{\textbf{Analytical N\'eel Optimality, Zero-Float Thermal PPT-Bound Entanglement Proofs, and Constructive Lean~4.35.0 Formalization for Symmetric XY-Chain Covariance Criteria}}
+
+\author{Lluis Eriksson\thanks{Independent researcher. Research, formalization, and verification conducted with Google Antigravity assistance. Code, Lean~4 proofs, and certificates: MIT license; manuscript and figures: CC-BY-4.0. Repository: \href{https://github.com/lluiseriksson/xy-chain-cmc-neel-certificates}{\nolinkurl{github.com/lluiseriksson/xy-chain-cmc-neel-certificates}} (\texttt{v1.0.0}).}}
+
+\date{November 26, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Math\'e, Usui, G\"uhne, and Vitagliano (\nolinkurl{arXiv:2611.33284v1}) derive optimal covariance-matrix-criterion (CMC) structure-factor witnesses for thermal spin-$1/2$ XY chains, lower-bound the geometric measure of entanglement $E_G(\varrho)$ via a numerical semidefinite relaxation of a product-state maximization conjecture, and report thermal PPT-bound entanglement in the $N=4$ periodic XX chain via floating-point diagonalization. We advance their program on three fronts. First (\textbf{Theorem~A}), we build a standalone constructive Lean~4.35.0 kernel formalizing Observation~1 (arbitrary-$N$ Bloch-sphere spin-squeezing and finite-mixture variance concavity), Theorem~1 (exact 3-variable CMC polyhedron LP optimality and 4-corner attainability), Corollary~1 (exact primal--dual separability equivalence with constructive local-noise decomposition), and Proposition~1 (best-separable-approximation bound). Second (\textbf{Theorem~B}), we \emph{analytically resolve} their Section~H N\'eel-state optimality conjecture at $N=4$: proving the exact 4-qubit Bloch-vector singlet identity $p_0 = (3 - S_2 + Q)/24 \le 1/3$ (attained iff N\'eel), the spin-sector bound $2p_2 \ge p_0$, and global secular dominance $f_\phi(\mu) \le f_{\mathrm{N\acute{e}el}}(\mu)$ for all $\mu > -\lambda > 0$. Thus the maximum over product states of $\lambda_{\max}(\lambda W' + |\phi\rangle\langle\phi|)$ is exactly the largest root $\mu_{\mathrm{N\acute{e}el}}(\lambda)$ of $\mu^3 - (\lambda+1)\mu^2 + \allowbreak (\lambda - 2\lambda^2)\mu + \lambda^2 = 0$, yielding SDP-free certified analytical $E_G(\varrho)$ lower bounds. Third (\textbf{Theorem~C}), we derive the exact algebraic thermodynamics of the 4-qubit periodic ferromagnetic XX chain via $H^5 - 12H^3 + 32H = 0$, prove identical $e^{+2\beta}$ cancellation in the 3-term CMC threshold, and deliver a \emph{zero-float exact rational proof} (via $LDL^\top$ Cholesky and Gershgorin enclosures of radius $< 10^{-29}$, and $< 10^{-43}$ at $M=22$) that all seven partial transposes of $\varrho_\beta$ are strictly positive definite while $\omega_{\mathrm{CMC}}(\varrho_\beta) < 1$ across $\beta \in \{289/500,\allowbreak 72/125,\allowbreak 23/40\}$. All 20 Lean~4.35.0 theorems verify with zero \texttt{sorry}, zero custom axioms, and zero \texttt{Classical.choice}, paired with an AST-audited zero-float verifier, 16 JSON certificates, and 61 unit and forgery-rejection tests.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Detecting and quantifying multipartite thermal entanglement in quantum spin chains from experimentally accessible two-point correlations (structure factors) is a central problem in quantum many-body physics~\cite{guhne2007covariance,gittsovich2008unifying,toth2007optimal,toth2009spin}. In a recent work, Math\'e, Usui, G\"uhne, and Vitagliano~\cite{mathe2026xy} solved the exact optimal covariance matrix criterion (CMC) for symmetric spin-$1/2$ XY chains~\cite{lieb1961two}, reducing the full many-body separability test to a closed-form piecewise-linear witness $\omega_{\mathrm{CMC}}(\varrho)$ in three normalized structure-factor variances $(s_x, s_y, s_z)$ and linking $\omega_{\mathrm{CMC}}$ to both the best separable approximation (BSA)~\cite{lewenstein1998separability} and the geometric measure of entanglement $E_G(\varrho)$~\cite{wei2003geometric}.
+
+Two analytical and certification gaps remain open in~\cite{mathe2026xy}:
+\begin{enumerate}
+\item \textbf{Product-state maximization for $E_G(\varrho)$:} Evaluating the Legendre-transform lower bound $E_G(\varrho) \ge 1 + \lambda\langle W'\rangle_\varrho - \sup_{|\phi\rangle\,\mathrm{prod}} \lambda_{\max}(\lambda W' + |\phi\rangle\langle\phi|)$ requires optimizing over all $N$-qubit product states $|\phi\rangle$. Section~H of~\cite{mathe2026xy} observes numerically that the N\'eel state appears to maximize the largest eigenvalue and resorts to a PPT-relaxation semidefinite program (SDP) to obtain safe bounds.
+\item \textbf{Floating-point sensitivity of narrow thermal PPT-bound entanglement:} For the $N=4$ periodic XX chain, thermal PPT-bound entanglement (all seven nontrivial partial transposes positive semidefinite while $\omega_{\mathrm{CMC}} < 1$) exists only inside a narrow temperature window $T \in (1.7280, 1.7402)$ where the minimum partial-transpose eigenvalue is of order $10^{-4}$ to $10^{-3}$, making floating-point eigensolver claims vulnerable to rounding artifacts.
+\end{enumerate}
+
+We close both gaps rigorously and package the entire theoretical hierarchy into a machine-verified framework (\texttt{XY-CMC-NEEL-CERT-1.0}) combining 20 constructive Lean~4.35.0 theorems (zero \texttt{sorry}, zero \texttt{Classical.choice}, zero Mathlib dependencies) with an AST-audited zero-float exact rational Python verifier over $\mathbb{Q}$.
+
+\section{Constructive Structural Formalization of CMC Duality and BSA}
+\label{sec:thmA}
+
+Let $\varrho$ be an $N$-qubit state with spin-$\alpha$ structure factors $S_\alpha(q) = \frac{1}{N} \sum_{j,l=1}^N e^{iq(j-l)} \langle \sigma_j^\alpha \sigma_l^\alpha \rangle$ ($\alpha \in \{x,y,z\}$). For a translation-invariant state with vanishing odd moments, the diagonalized covariance blocks yield normalized variances $s_\alpha \ge 0$, and the symmetric CMC linear program minimizes $\sum_\alpha k_\alpha s_\alpha$ subject to $k_\alpha \ge 0$ and pairwise bounds $k_\alpha + k_\beta \ge 1$ ($\alpha \neq \beta$).
+
+\begin{theorem}[Constructive Structural Kernel for CMC Duality and BSA]
+\label{thm:A}
+Every statement below holds universally over integers (representing exact cleared-denominator rationals) and is formally verified in {\upshape\nolinkurl{lean/XyChainCmcCert.lean}} using only \texttt{[propext, Quot.sound]}:
+\begin{enumerate}
+\item \textbf{Arbitrary-$N$ Spin-Squeezing and Mixture Concavity (Obs.~1):} For any finite list of $N$ Bloch vectors $\mathbf{r}_j \in \mathbb{R}^3$ with $\|\mathbf{r}_j\|^2 \le 1$, $\sum_{j=1}^N (3 - \|\mathbf{r}_j\|^2) \ge 2N$. For any finite convex mixture with nonnegative weights $w_i \ge 0$ and observables $a_i$, $(\sum_i w_i a_i)^2 \le (\sum_i w_i)(\sum_i w_i a_i^2)$, proving variance concavity under mixing.
+\item \textbf{Exact 4-Corner CMC Polyhedron Optimality (Thm.~1):} For all $s_x, s_y, s_z \ge 0$ and all feasible $k_x, k_y, k_z \ge 0$ with $k_\alpha + k_\beta \ge 1$,
+\begin{equation}
+\label{eq:omega_cmc}
+\omega_{\mathrm{CMC}}(s) = \min\!\Bigl\{\tfrac{s_x+s_y+s_z}{2},\, s_x+s_y,\, s_y+s_z,\, s_z+s_x\Bigr\}
+\end{equation}
+is attained at one of the four extreme vertices $(\frac{1}{2},\frac{1}{2},\frac{1}{2})$, $(1,1,0)$, $(0,1,1)$, $(1,0,1)$. Under XX $U(1)$ symmetry ($s_x = s_y$), $\omega_{\mathrm{CMC}} = \min(s_x + s_z/2, 2s_x)$; under planar anisotropy $s_y > s_x + s_z$, the $y$-sector strictly decouples and $\omega_{\mathrm{CMC}} = s_x + s_z$.
+\item \textbf{Exact Primal--Dual Equivalence and Constructive Noise Vector (Cor.~1):} $\omega_{\mathrm{CMC}}(s) \ge 1$ if and only if $\sum_{\alpha \in \{x,y,z\}} \max(0, 1 - s_\alpha) \le 1$. Whenever $\omega_{\mathrm{CMC}}(s) \ge 1$, the explicit local-noise vector $x_x = \max(0, 1-s_x)$, $x_y = \max(0, 1-s_y)$, $x_z = 1 - x_x - x_y$ satisfies $x_\alpha \ge 0$, $\sum_\alpha x_\alpha = 1$, and $s_\alpha \ge 1 - x_\alpha$ for all $\alpha$.
+\item \textbf{BSA Lower Bound (Prop.~1):} For any decomposition $\varrho = (1-t)\varrho_{\mathrm{sep}} + t\varrho_{\mathrm{ent}}$ with $t \in [0,1]$, $\omega_{\mathrm{CMC}}(\varrho_{\mathrm{sep}}) \ge 1$, and $\omega_{\mathrm{CMC}}(\varrho_{\mathrm{ent}}) \ge 0$, one has $t \ge \max(0, 1 - \omega_{\mathrm{CMC}}(\varrho))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_cmc_polyhedron_regimes.png}
+\caption{Theorem~\ref{thm:A}: (a) Normalized simplex slice $2s_\alpha/(s_x+s_y+s_z)$ partitioning the 3-variable CMC linear program into its four extreme-vertex regimes, with certified points \texttt{C01}--\texttt{C03}; (b) Planar mode-switching transition along $s_y$ at fixed $(s_x,s_z) = (0.111, 0.667)$ showing the exact drop of the $y$-axis above $s_y = s_x + s_z = 0.778$ and the certified BSA margin $1 - \omega_{\mathrm{CMC}}$.}
+\label{fig:1}
+\end{figure}
+
+\begin{proof}[Proof sketch]
+Part~1 uses the exact 3D Lagrange identity for Cauchy--Schwarz, induction over arbitrary finite lists \texttt{List Vec3} under the constructive predicate \texttt{AllInBlochBall}, and an exact cleared-denominator weighted Cauchy--Schwarz induction step avoiding division. Part~2 splits on the three triangle-inequality comparisons $s_\alpha \le s_\beta + s_\gamma$; in the interior cone, $2(k_x s_x + k_y s_y + k_z s_z) = (k_x+k_y)(s_x+s_y-s_z) + (k_y+k_z)(s_y+s_z-s_x) + (k_z+k_x)(s_z+s_x-s_y) \ge s_x+s_y+s_z$. Parts~3 and~4 follow by exact case splits on $\max(0,1-s_\alpha)$ and linearity. Figure~\ref{fig:1} illustrates the 4-corner simplex geometry and planar mode-switching certified by \texttt{C01}--\texttt{C04}.
+\end{proof}
+
+\section{Analytical Resolution of the 4-Qubit N\'eel Optimality Conjecture}
+\label{sec:thmB}
+
+Consider the symmetric collective spin-squeezing witness on $N=4$ qubits with total spin operator $\mathbf{J} = \frac{1}{2}\sum_{i=1}^4 \boldsymbol{\sigma}_i$ and Casimir $\mathbf{J}^2 = \sum_{J \in \{0,1,2\}} J(J+1)\Pi_J$, where $\Pi_0, \Pi_1, \Pi_2$ are the orthogonal projectors onto the total-spin $J=0$ (2D singlet), $J=1$ (9D triplet), and $J=2$ (5D quintet) subspaces. Defining the normalized witness
+\begin{equation}
+W' := \frac{1}{2}\mathbf{J}^2 - I = -\Pi_0 + 0\cdot \Pi_1 + 2\Pi_2,
+\end{equation}
+its expectation value on any state with $s_x + s_y + s_z = 2\omega_{\mathrm{CMC}}$ satisfies $\operatorname{Tr}(W'\varrho) = \omega_{\mathrm{CMC}}(\varrho) - 1$. By Legendre duality~\cite{mathe2026xy,wei2003geometric}, for every $\lambda < 0$, the geometric measure of entanglement $E_G(\varrho) = 1 - \max_{|\phi\rangle\,\mathrm{prod}} \langle\phi|\varrho|\phi\rangle$ obeys
+\begin{equation}
+\label{eq:eg_dual}
+E_G(\varrho) \ge 1 + \lambda\bigl(\omega_{\mathrm{CMC}}(\varrho) - 1\bigr) - \sup_{|\phi\rangle\,\mathrm{prod}} \lambda_{\max}\!\bigl(\lambda W' + |\phi\rangle\langle\phi|\bigr).
+\end{equation}
+We now prove analytically—without any SDP relaxation—that the supremum over all 4-qubit product states is attained \emph{exactly} at the collinear N\'eel state $|\phi_{\mathrm{N\acute{e}el}}\rangle = |\uparrow\uparrow\downarrow\downarrow\rangle$ (and its local $SU(2)$-rotated and permuted equivalents).
+
+\begin{lemma}[Exact 4-Qubit Bloch-Vector Spin Weights and Sharp $1/3$ Singlet Bound]
+\label{lem:singlet}
+Let $|\phi\rangle = \bigotimes_{i=1}^4 |\phi_i\rangle$ be any 4-qubit product state with unit Bloch vectors $\mathbf{r}_1, \mathbf{r}_2, \mathbf{r}_3, \mathbf{r}_4 \in S^2$, and let $p_J := \langle\phi|\Pi_J|\phi\rangle$ ($J \in \{0,1,2\}$). Set $S_2 := \sum_{1 \le i < j \le 4} \mathbf{r}_i \cdot \mathbf{r}_j$ and $Q := (\mathbf{r}_1\cdot\mathbf{r}_2)(\mathbf{r}_3\cdot\mathbf{r}_4) + (\mathbf{r}_1\cdot\mathbf{r}_3)(\mathbf{r}_2\cdot\mathbf{r}_4) + (\mathbf{r}_1\cdot\mathbf{r}_4)(\mathbf{r}_2\cdot\mathbf{r}_3)$. Then:
+\begin{align}
+p_0 &= \frac{3 - S_2 + Q}{24} \le \frac{1}{3}, \label{eq:p0_bound} \\
+p_2 &= \frac{15 + 5S_2 + Q}{48} = \frac{p_0}{2} + \frac{1}{16}\Bigl\|\sum_{i=1}^4 \mathbf{r}_i\Bigr\|^2 \ge \frac{p_0}{2}. \label{eq:p2_bound}
+\end{align}
+Equality $p_0 = 1/3$ holds if and only if the four Bloch vectors form a N\'eel configuration (two equal unit vectors $\mathbf{u}$ and two antipodal vectors $-\mathbf{u}$), giving $(p_0, p_1, p_2) = (\frac{1}{3}, \frac{1}{2}, \frac{1}{6})$.
+\end{lemma}
+
+\begin{proof}
+Since $\mathbf{J}^2$ has eigenvalues $\{0, 2, 6\}$ on $\Pi_0, \Pi_1, \Pi_2$, Lagrange interpolation yields the exact Casimir projectors
+\[
+\Pi_0 = \frac{(\mathbf{J}^2 - 2I)(\mathbf{J}^2 - 6I)}{12}, \qquad \Pi_2 = \frac{\mathbf{J}^2(\mathbf{J}^2 - 2I)}{24}.
+\]
+Writing $\mathbf{J}^2 = 3I + \frac{1}{2}\sum_{i<j}\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_j$, we have $\langle\phi|\mathbf{J}^2|\phi\rangle = 3 + \frac{1}{2}S_2$. Expanding $(\sum_{i<j}\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_j)^2$ on a product state $|\phi\rangle$ splits the $36$ ordered pair products into three classes:
+\begin{itemize}
+\item $6$ identical pairs: $(\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_j)^2 = 3I - 2\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_j$, contributing $18 - 2S_2$;
+\item $24$ pairs sharing one index $i$: for each unordered triple $\{i,j,k\}$, $(\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_j)(\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_k) + (\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_k)(\boldsymbol{\sigma}_i\cdot\boldsymbol{\sigma}_j) = 2(\boldsymbol{\sigma}_j\cdot\boldsymbol{\sigma}_k)$, and each pair $\{j,k\}$ arises from two choices of $i$, contributing $+4S_2$;
+\item $6$ ordered disjoint pairs, contributing $+2Q$.
+\end{itemize}
+Thus $\langle\phi|(\mathbf{J}^2)^2|\phi\rangle = 9 + 3S_2 + \frac{1}{4}(18 + 2S_2 + 2Q) = \frac{27}{2} + \frac{7}{2}S_2 + \frac{1}{2}Q$. Substituting into $\Pi_0$ and $\Pi_2$ gives $p_0 = (3 - S_2 + Q)/24$ and $p_2 = (15 + 5S_2 + Q)/48$. Subtracting $\frac{1}{2}p_0$ cancels $Q$ identically:
+\[
+p_2 - \frac{p_0}{2} = \frac{12 + 6S_2}{48} = \frac{4 + 2S_2}{16} = \frac{1}{16}\Bigl\|\sum_{i=1}^4 \mathbf{r}_i\Bigr\|^2 \ge 0.
+\]
+To prove $p_0 \le 1/3$, write $d_{ij} = \mathbf{r}_i\cdot\mathbf{r}_j \in [-1, 1]$ and note that $S_2 = \frac{1}{2}\|\sum_{i=1}^4 \mathbf{r}_i\|^2 - 2 \ge -2$. Moreover,
+\begin{align*}
+5 + S_2 - Q &= \frac{1}{2}\Bigl\|\sum_{i=1}^4 \mathbf{r}_i\Bigr\|^2 + (3 - Q) \\
+&\ge (1 - d_{12}d_{34}) + (1 - d_{13}d_{24}) \\
+&\quad + (1 - d_{14}d_{23}) \ge 0,
+\end{align*}
+since $|d_{ij}| \le 1$ by Cauchy--Schwarz. Therefore $3 - S_2 + Q = 8 - (5 + S_2 - Q) \le 8$, i.e., $p_0 \le 1/3$. Equality holds iff $\sum_{i=1}^4 \mathbf{r}_i = \mathbf{0}$ and $d_{12}d_{34} = d_{13}d_{24} = d_{14}d_{23} = 1$, which forces every $d_{ij} \in \{\pm 1\}$ with two vectors equal to some $\mathbf{u} \in S^2$ and two equal to $-\mathbf{u}$.
+\end{proof}
+
+\begin{theorem}[Analytical Resolution of the 4-Qubit N\'eel Optimality Conjecture]
+\label{thm:B}
+For every $\lambda < 0$ and every 4-qubit product state $|\phi\rangle = \bigotimes_{i=1}^4 |\phi_i\rangle$,
+\begin{equation}
+\label{eq:thmB_main}
+\lambda_{\max}\!\bigl(\lambda W' + |\phi\rangle\langle\phi|\bigr) \le \mu_{\mathrm{N\acute{e}el}}(\lambda),
+\end{equation}
+with equality attained by the N\'eel state $|\uparrow\uparrow\downarrow\downarrow\rangle$, where $\mu_{\mathrm{N\acute{e}el}}(\lambda)$ is the unique real root in $(-\lambda, +\infty)$ of the monic cubic
+\begin{equation}
+\label{eq:neel_cubic}
+P_\lambda(\mu) := \mu^3 - (\lambda+1)\mu^2 + (\lambda - 2\lambda^2)\mu + \lambda^2 = 0.
+\end{equation}
+Consequently, for any 4-qubit state $\varrho$ satisfying $\operatorname{Tr}(W'\varrho) \le \omega_{\mathrm{CMC}}(\varrho) - 1$ up to local unitaries (in particular, any 3-mode state with vanishing first moments and LU-compatible wavevectors) and any $\lambda < 0$,
+\begin{equation}
+\label{eq:eg_analytical}
+E_G(\varrho) \ge 1 + \lambda\bigl(\omega_{\mathrm{CMC}}(\varrho) - 1\bigr) - \mu_{\mathrm{N\acute{e}el}}(\lambda).
+\end{equation}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_neel_singlet_secular_optimality.png}
+\caption{Theorem~\ref{thm:B}: (a) Secular functions $f_\phi(\mu)$ at $\lambda = -1$ for four certified product states (\texttt{C05}--\texttt{C08}), illustrating global dominance $f_\phi(\mu) \le f_{\mathrm{N\acute{e}el}}(\mu)$ for all $\mu > -\lambda$ and exact root $\mu_{\mathrm{N\acute{e}el}}(-1) \approx 1.5321$; (b) SDP-free analytical $E_G(\varrho)$ lower bound~\eqref{eq:eg_analytical} maximized over $\lambda < 0$, with certified fixed-$\lambda$ rational tangents \texttt{C05} ($E_G \ge 0.4026$) and \texttt{C08} ($E_G \ge 0.0845$).}
+\label{fig:2}
+\end{figure}
+
+\begin{proof}
+Set $L := -\lambda > 0$. The unperturbed operator $\lambda W' = L\Pi_0 + 0\cdot \Pi_1 - 2L\Pi_2$ has spectral decomposition on three eigenvalues $L > 0 > -2L$. By the rank-1 Weinstein--Aronszajn secular equation, every eigenvalue $\mu > L$ of $\lambda W' + |\phi\rangle\langle\phi|$ satisfies $f_\phi(\mu) = 1$, where
+\begin{equation}
+\label{eq:secular}
+f_\phi(\mu) := \frac{p_0}{\mu - L} + \frac{p_1}{\mu} + \frac{p_2}{\mu + 2L}.
+\end{equation}
+On $(L, +\infty)$, $f_{\mathrm{N\acute{e}el}}(\mu)$ strictly decreases from $+\infty$ to $0$, so $\mu_{\mathrm{N\acute{e}el}}(\lambda) > L$ is the unique root of $f_{\mathrm{N\acute{e}el}}(\mu) = 1$. For any product state $|\phi\rangle$, either $\lambda_{\max}(\lambda W' + |\phi\rangle\langle\phi|) \le L < \mu_{\mathrm{N\acute{e}el}}(\lambda)$ (already satisfying~\eqref{eq:thmB_main}), or $\mu_\phi := \lambda_{\max}(\lambda W' + |\phi\rangle\langle\phi|) > L$ satisfies $f_\phi(\mu_\phi) = 1$.
+
+Substituting $p_1 = 1 - p_0 - p_2$ and comparing $f_{\mathrm{N\acute{e}el}}(\mu) - f_\phi(\mu)$ for any $\mu > L$ yields the exact identity (machine-checked in Lean~4 as \texttt{thm2\_secular\_function\_neel\_dominance}):
+\begin{align}
+f_{\mathrm{N\acute{e}el}}(\mu) - f_\phi(\mu) &= L\Bigl(\frac{1}{3} - p_0\Bigr)\frac{3L}{\mu(\mu - L)(\mu + 2L)} \nonumber \\
+&\quad + \frac{2L(2p_2 - p_0)}{2\mu(\mu + 2L)} \ge 0, \label{eq:sec_dom}
+\end{align}
+where we used $\frac{1}{\mu - L} - \frac{1}{\mu} - \frac{1}{2}\bigl(\frac{1}{\mu} - \frac{1}{\mu+2L}\bigr) = \frac{3L^2}{\mu(\mu-L)(\mu+2L)} > 0$ together with $p_0 \le \frac{1}{3}$ and $2p_2 \ge p_0$ from Lemma~\ref{lem:singlet}. Because $f_{\mathrm{N\acute{e}el}}(\mu)$ is strictly decreasing on $(L, +\infty)$, $f_\phi(\mu) \le f_{\mathrm{N\acute{e}el}}(\mu)$ for all $\mu > L$ forces $\lambda_{\max}(\lambda W' + |\phi\rangle\langle\phi|) \le \mu_{\mathrm{N\acute{e}el}}(\lambda)$. Finally, clearing denominators in $1 - f_{\mathrm{N\acute{e}el}}(\mu) = 0$ with $(p_0,p_1,p_2) = (\frac{1}{3},\frac{1}{2},\frac{1}{6})$ yields
+\[
+\mu(\mu+\lambda)(\mu-2\lambda)\bigl(1 - f_{\mathrm{N\acute{e}el}}(\mu)\bigr) = P_\lambda(\mu) = 0,
+\]
+and substituting into~\eqref{eq:eg_dual} gives~\eqref{eq:eg_analytical}.
+\end{proof}
+
+As shown in Figure~\ref{fig:2} and certificates \texttt{C05}--\texttt{C08}, exact rational bisection of $P_\lambda(\mu)$ certifies $\mu_{\mathrm{N\acute{e}el}}(\lambda)$ to width $< 6 \times 10^{-11}$ in milliseconds without any SDP solver, yielding rigorous analytical bounds $E_G \ge 0.4026$ (certified $\ge 399/1000$ in \texttt{C05}) at the XX point and $E_G \ge 0.0845$ (certified $\ge 21/250$ in \texttt{C08}) at the Ising point.
+
+\section{Exact 4-Qubit Periodic XX Thermodynamics and Zero-Float Proof of Thermal PPT-Bound Entanglement}
+\label{sec:thmC}
+
+For the 4-qubit periodic ferromagnetic XX chain (matching the sign convention of~\cite{mathe2026xy}),
+\begin{equation}
+H = -\frac{1}{2}\sum_{j=0}^{3} \bigl(\sigma_j^x \sigma_{j+1}^x + \sigma_j^y \sigma_{j+1}^y\bigr) \qquad (\sigma_4^\alpha \equiv \sigma_0^\alpha),
+\end{equation}
+all matrix entries of $H$ in the computational basis are exact integers in $\{0, -1\}$. (The antiferromagnetic Hamiltonian $-H$ is locally unitarily equivalent via $U = \sigma_1^z \sigma_3^z$, which swaps $S_x(\pi) \leftrightarrow S_x(0)$ while preserving $S_z(0)$ and all seven partial-transpose spectra.) Direct integer matrix arithmetic certifies the degree-5 minimal polynomial
+\begin{equation}
+\label{eq:minpoly}
+H^5 - 12 H^3 + 32 H = 0,
+\end{equation}
+whose distinct eigenvalues $\{0, \pm 2, \pm 2\sqrt{2}\}$ have multiplicities $(10, 2, 2, 1, 1)$. Define the four hyperbolic coordinates
+\begin{align}
+a(\beta) &= \cosh(2\beta), & b(\beta) &= \sinh(2\beta), \nonumber \\
+c(\beta) &= \cosh(2\sqrt{2}\beta), & d(\beta) &= \sqrt{2}\sinh(2\sqrt{2}\beta). \label{eq:abcd}
+\end{align}
+Crucially, every one of $a, b, c, d$ is an \emph{even or odd entire function of $\sqrt{2}$ whose Taylor series in $\beta \in \mathbb{Q}$ has purely rational coefficients} (e.g., $c(\beta) = \sum_{m=0}^\infty \frac{8^m \beta^{2m}}{(2m)!}$ and $d(\beta) = \sum_{m=0}^\infty \frac{4\cdot 8^m \beta^{2m+1}}{(2m+1)!}$).
+
+\begin{theorem}[Exact Algebraic XX$_4$ Thermodynamics and Zero-Float PPT-Bound Entanglement]
+\label{thm:C}
+For every inverse temperature $\beta > 0$:
+\begin{enumerate}
+\item \textbf{Exact Rational-in-$(a,b,c,d)$ Gibbs Expansion:} The unnormalized thermal matrix $G(\beta) := e^{-\beta H}$ satisfies the exact polynomial identity
+\begin{align}
+G(\beta) &= I + \Bigl(-b + \frac{d}{4}\Bigr)H + \Bigl(-\frac{3}{8} + \frac{a}{2} - \frac{c}{8}\Bigr)H^2 \nonumber \\
+&\quad + \Bigl(\frac{b}{8} - \frac{d}{16}\Bigr)H^3 + \Bigl(\frac{1}{32} - \frac{a}{16} + \frac{c}{32}\Bigr)H^4. \label{eq:gibbs_poly}
+\end{align}
+\item \textbf{Exact 3-Term CMC Threshold with $e^{+2\beta}$ Cancellation:} The partition function $Z(\beta) = \operatorname{Tr} G(\beta) = 10 + 4a + 2c$ and the staggered-planar / uniform-$z$ structure-factor witness $\omega_{\mathrm{CMC}}(\beta) = S_x(\pi) + \frac{1}{2}S_z(0)$ obey
+\begin{align}
+Z(\beta)\bigl(1 - \omega_{\mathrm{CMC}}(\beta)\bigr)
+&= -3 - 4a + 4b - c + 2d \nonumber \\
+&= \tfrac{2\sqrt{2}-1}{2}e^{2\sqrt{2}\beta} - \tfrac{2\sqrt{2}+1}{2}e^{-2\sqrt{2}\beta} \nonumber \\
+&\quad - 4e^{-2\beta} - 3, \label{eq:cmc_cancel}
+\end{align}
+in which the $e^{+2\beta}$ mode cancels identically.
+\item \textbf{Zero-Float Proof of Thermal PPT-Bound Entanglement:} At each certified rational inverse temperature $\beta \in \{\frac{289}{500}, \frac{72}{125}, \frac{23}{40}\}$ ($T \in \{1.7301, 1.7361, 1.7391\}$), the exact 4-qubit thermal state $\varrho_\beta = G(\beta)/Z(\beta)$ is simultaneously:
+\begin{itemize}
+\item strictly entangled, with $\omega_{\mathrm{CMC}}(\varrho_\beta) < 1$ certified over $\mathbb{Q}$; and
+\item strictly PPT across all seven nontrivial bipartitions $A \in \{\{0\},\allowbreak \{1\},\allowbreak \{2\},\allowbreak \{3\},\allowbreak \{0,1\},\allowbreak \{0,2\},\allowbreak \{0,3\}\}$, certified over $\mathbb{Q}$ via exact rational $LDL^\top$ Cholesky factorization of $M^{T_A} - \delta_A I_{16}$ with exact Gershgorin error radius $\delta_A < 1.3 \times 10^{-29}$ (and $< 10^{-43}$ at $M=22$).
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_xx4_ppt_bound_entanglement_window.png}
+\caption{Theorem~\ref{thm:C}: (a) Global thermal profile of the $N=4$ periodic XX chain showing $\omega_{\mathrm{CMC}}(T)$ crossing $1$ at $T_{\mathrm{CMC}} \approx 1.7402$ and $\min_A \lambda_{\min}(\varrho_\beta^{T_A})$ crossing $0$ at $T_{\mathrm{PPT}} \approx 1.7280$; (b) Zoom into the narrow PPT-bound entangled window $T \in (1.7280, 1.7402)$ highlighting our three zero-float certified rational points \texttt{C14} ($\beta=289/500$), \texttt{C13}/\texttt{C16} ($\beta=72/125$), and \texttt{C15} ($\beta=23/40$).}
+\label{fig:3}
+\end{figure}
+
+\begin{proof}
+Part~1 follows from evaluating the right-hand side of~\eqref{eq:gibbs_poly} on the five distinct roots $\lambda \in \{0, \pm 2, \pm 2\sqrt{2}\}$ of~\eqref{eq:minpoly} (machine-checked over $\mathbb{Z}$ as \texttt{thm3\_xx4\_vandermonde\_exact}). For Part~2, exact integer traces of $H^m$, $H^m S_x(\pi)$, and $H^m S_z(0)$ ($m=0,\dots,4$) yield $Z S_x(\pi) = 7 + 6a - 4b + 3c - 2d$ and $Z S_z(0) = 12 + 4a$, whence $Z(1-\omega_{\mathrm{CMC}}) = Z - Z S_x(\pi) - \frac{1}{2}Z S_z(0) = -3 - 4a + 4b - c + 2d$. Using $a - b = e^{-2\beta}$ kills $e^{+2\beta}$ identically (machine-checked in Lean~4 as \texttt{thm3\_xx4\_closed\_form\_cmc\_margin} and \texttt{thm3\_xx4\_exp\_cancellation}).
+
+For Part~3, truncating the nonnegative rational Taylor series of $a, b, c, d$ at order $M$ with exact geometric-series remainder upper bounds yields exact rational intervals $[G_{ij}^-, G_{ij}^+]$ for every entry of $G(\beta)$. For each of the seven nontrivial bipartitions $A$, let $M^{T_A}$ be the exact rational midpoint matrix of $(G^{T_A})^\pm$ and $\delta_A := \max_i \sum_{j=0}^{15} \frac{1}{2}(G^{T_A,+}_{ij} - G^{T_A,-}_{ij})$ its exact Gershgorin operator-norm error bound. By Weyl's inequality, if $M^{T_A} - \delta_A I_{16}$ admits an exact rational $LDL^\top$ Cholesky factorization with strictly positive diagonal pivots $d_k > 0$ ($k=0,\dots,15$), then $G(\beta)^{T_A} \succ 0$ strictly! Executing this exact rational procedure over $\mathbb{Q}$ in \texttt{C13}--\texttt{C16} certifies all seven partial transposes strictly positive definite with normalized minimum pivot $\ge 1/4000$ (\texttt{C14}), $\ge 1/1000$ (\texttt{C13}, \texttt{C16}), and $\ge 3/2000$ (\texttt{C15}) while $\omega_{\mathrm{CMC}} \le 0.9998 < 1$ (Figure~\ref{fig:3}).
+\end{proof}
+
+\section{Formal Verification Architecture and Certificate Audit}
+\label{sec:artifacts}
+
+\begin{table}[t]
+\centering
+\caption{All 20 constructive Lean~4.35.0 theorems in {\upshape\nolinkurl{lean/XyChainCmcCert.lean}}. Every theorem compiles with zero \texttt{sorry}, zero custom axioms, zero \texttt{Classical.choice} (axioms strictly \texttt{[propext, Quot.sound]}), and zero warnings.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}rll@{}}
+\toprule
+\# & Theorem identifier & Content \\
+\midrule
+1 & \texttt{vec3\_cauchy\_schwarz} & 3D Lagrange CS \\
+2 & \texttt{obs1\_single\_site\_bloch\_variance} & Single-site Bloch \\
+3 & \texttt{obs1\_nsite\_collective\_variance\_bound} & $N$-site Obs.~1 \\
+4 & \texttt{obs1\_finite\_mixture\_variance\_concavity} & Mixture concavity \\
+5 & \texttt{thm1\_cmc\_polyhedron\_lower\_bound} & CMC LP bound \\
+6 & \texttt{thm1\_cmc\_four\_corners\_feasible} & 4 corners attain \\
+7 & \texttt{thm1\_xx\_u1\_simplification} & XX $U(1)$ case \\
+8 & \texttt{thm1\_planar\_anisotropy\_transition} & Planar $y$ drop \\
+9 & \texttt{cor1\_separable\_iff\_omega\_ge\_one} & Cor.~1 dual iff \\
+10 & \texttt{cor1\_explicit\_noise\_vector} & Noise vector \\
+11 & \texttt{prop1\_bsa\_lower\_bound} & BSA $t\ge 1-\omega$ \\
+12 & \texttt{unit\_vec3\_dot\_le\_one} & $|u\cdot v|\le D^2$ \\
+13 & \texttt{thm2\_four\_qubit\_singlet\_le\_one\_third} & $p_0 \le 1/3$ \\
+14 & \texttt{thm2\_neel\_state\_attains\_one\_third} & N\'eel $p_0 = 1/3$ \\
+15 & \texttt{thm2\_four\_qubit\_spin\_sector\_ineq} & $2p_2 \ge p_0$ \\
+16 & \texttt{thm2\_secular\_function\_neel\_dominance} & $f_\phi \le f_{\mathrm{N\acute{e}el}}$ \\
+17 & \texttt{thm2\_neel\_secular\_cubic\_equivalence} & Cubic $P_\lambda=0$ \\
+18 & \texttt{thm3\_xx4\_vandermonde\_exact} & $e^{-\beta H}$ Vanderm. \\
+19 & \texttt{thm3\_xx4\_closed\_form\_cmc\_margin} & $Z(1-\omega_{\mathrm{CMC}})$ \\
+20 & \texttt{thm3\_xx4\_exp\_cancellation} & $e^{+2\beta}$ cancels \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Summary of all 16 verified JSON certificates (\texttt{C01}--\texttt{C16}) checked by the AST-audited zero-float verifier {\upshape\nolinkurl{src/xy_chain_cmc_verifier.py}} across Modes~1--4. In Mode~4, \texttt{piv} denotes the normalized minimum $LDL^\top$ pivot of $(M^{T_A} - \delta_A I_{16})/Z^+$.}
+\label{tab:certs}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ID & M & Target instance & Certified outcome \\
+\midrule
+\texttt{C01} & 1 & XX $N=10, T=0.1$ & $\omega=\frac{307}{2000}$, BSA $\ge \frac{1693}{2000}$ \\
+\texttt{C02} & 1 & Ising $N=10, T=0.1$ & $\omega=\frac{583}{1000}$, BSA $\ge \frac{417}{1000}$ \\
+\texttt{C03} & 1 & $(\gamma,h)=(0.5,0.5)$ & $\omega=\frac{389}{500}$, planar $zx$ \\
+\texttt{C04} & 1 & Separable ferro & $\omega=\frac{209}{200}\ge 1$, Cor.~1 vec \\
+\texttt{C05} & 2 & N\'eel $(+z,+z,-z,-z)$ & $p_0=\frac{1}{3}$, $E_G \ge \frac{399}{1000}$ \\
+\texttt{C06} & 2 & Square $(\pm z, \pm x)$ & $p_0=\frac{1}{4}$, dom. ($\lambda=-1$) \\
+\texttt{C07} & 2 & Pythagorean sphere & $p_0=\frac{43}{169}$, dom. ($\lambda=-2$) \\
+\texttt{C08} & 2 & $(\uparrow\uparrow\uparrow\downarrow)$ & $(0,\frac{3}{4},\frac{1}{4})$, $E_G \ge \frac{21}{250}$ \\
+\texttt{C09} & 3 & XX$_4$, $\beta=2$ & $\omega \in [\frac{181}{500}, \frac{363}{1000}] < 1$ \\
+\texttt{C10} & 3 & XX$_4$, $\beta=\frac{100}{147}$ & $\omega \in [\frac{461}{500}, \frac{923}{1000}] < 1$ \\
+\texttt{C11} & 3 & XX$_4$, $\beta=\frac{72}{125}$ & $\omega \in [\frac{9989}{10000}, \frac{9991}{10000}] < 1$ \\
+\texttt{C12} & 3 & XX$_4$, $\beta=\frac{200}{349}$ & $\omega \in [\frac{1001}{1000}, \frac{501}{500}] > 1$ \\
+\texttt{C13} & 4 & XX$_4$, $\beta=\frac{72}{125}$ & 7 PD (piv $\ge 10^{-3}$), $\omega<0.999$ \\
+\texttt{C14} & 4 & XX$_4$, $\beta=\frac{289}{500}$ & 7 PD (piv $\ge \frac{1}{4000}$), $\omega<0.9975$ \\
+\texttt{C15} & 4 & XX$_4$, $\beta=\frac{23}{40}$ & 7 PD (piv $\ge \frac{3}{2000}$), $\omega<0.9998$ \\
+\texttt{C16} & 4 & XX$_4$, $\beta=\frac{72}{125}, M=22$ & Rad $< 10^{-43}$, all 7 PT PD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lean~4.35.0 Constructive Kernel.}
+The standalone module {\upshape\nolinkurl{lean/XyChainCmcCert.lean}} proves all 20 theorems listed in Table~\ref{tab:lean} without Mathlib. Using explicit inductive predicates (\texttt{AllInBlochBall}, \texttt{AllNonnegWeights}) and constructive integer order lemmas (\texttt{Int.le\_total}, \texttt{Int.lt\_trichotomy}), every theorem passes \texttt{\#print axioms} strictly within \texttt{[propext, Quot.sound]}---zero \texttt{sorry}, zero custom axioms, zero \texttt{Classical.choice}, and zero compiler warnings.
+
+\paragraph{Zero-Float Verifier and Adversarial Test Suite.}
+The engine {\upshape\nolinkurl{src/xy_chain_cmc_verifier.py}} enforces strict integer and lowest-terms \texttt{fractions.Fraction} arithmetic via an AST audit banning float/complex literals, \texttt{float()}, \texttt{complex()}, \texttt{eval()}, \texttt{exec()}, \texttt{from\_float}, \texttt{from\_decimal}, true division (\texttt{/}, \texttt{/=}), exponentiation (\texttt{**}, \texttt{**=}), and floating-point libraries. Across Modes~1--4 (Table~\ref{tab:certs}), it checks all 16 certificates (\texttt{C01}--\texttt{C16}), SHA-256 manifest hashes, and direct $16\times 16$ matrix traces $\operatorname{Tr}(G_{\mathrm{iv}} S_x(\pi))$ and $\operatorname{Tr}(G_{\mathrm{iv}} S_z(0))$ against the closed forms of Theorem~\ref{thm:C}. The pytest suite {\upshape\nolinkurl{tests/test_verifier.py}} runs 61 tests, verifying exact $H^5 - 12H^3 + 32H = 0$, exact trace moments $\operatorname{Tr}(H^m S_x(\pi))$ and $\operatorname{Tr}(H^m S_z(0))$, negative-pivot NPT detection at $T=0.5$ and $T=1.47$, and 26 adversarial forgery-rejection attacks (rejecting \texttt{bool}-as-\texttt{int}, unreduced fractions, forged witnesses, non-unit Bloch vectors, invalid $\omega_{\mathrm{CMC}} \ge 1$ in Mode~2, wrong cubic root brackets, inflated $E_G$ or $LDL^\top$ pivot bounds, and false PPT-bound entanglement claims on NPT or above-$T_{\mathrm{CMC}}$ states).
+
+\section{Scope, Open Directions, and Reproducibility}
+\label{sec:scope}
+
+\paragraph{Scope and Open Directions.}
+Theorem~\ref{thm:B} resolves the Section~H N\'eel-state optimality conjecture of~\cite{mathe2026xy} completely for $N=4$ qubits, where the total-spin Casimir spectrum has exactly three sectors ($J \in \{0,1,2\}$). Extending the Bloch-vector secular-dominance technique to arbitrary even $N \ge 6$ (where $\mathbf{J}^2$ spans $N/2 + 1$ spin sectors) is a concrete open problem: our proof shows that the key obstruction is controlling higher-order symmetric invariants of the pairwise dot-product matrix $(d_{ij})$ in the $J=0$ singlet projector. Theorem~\ref{thm:C} establishes the first zero-float rational proof of thermal PPT-bound entanglement in the $N=4$ periodic ferromagnetic XX chain across $\beta \in \{289/500, 72/125, 23/40\}$.
+
+\paragraph{Reproducibility.}
+All Lean~4 proofs, Python verification code, 16 JSON certificates with \texttt{MANIFEST.sha256}, 61 unit and forgery tests, and figure scripts are archived under MIT license at \href{https://github.com/lluiseriksson/xy-chain-cmc-neel-certificates}{\nolinkurl{github.com/lluiseriksson/xy-chain-cmc-neel-certificates}} (\texttt{v1.0.0}) and reproduce via \texttt{lake build}, \texttt{python}~\nolinkurl{src/xy_chain_cmc_verifier.py}~\texttt{certificates}, and \texttt{pytest -q} under Lean~4.35.0 and Python~3.12+.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

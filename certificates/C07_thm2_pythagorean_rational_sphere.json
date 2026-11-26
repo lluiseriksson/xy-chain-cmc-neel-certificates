@@ -1,0 +1,88 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C07",
+  "mode": "neel_singlet_cubic_audit",
+  "description": "Rational Pythagorean pairs (3/5,4/5,0) & (5/13,0,12/13): exact p0=43/169 < 1/3, certified secular dominance at lam=-2",
+  "bloch_vectors": [
+    [
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        -3,
+        5
+      ],
+      [
+        -4,
+        5
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        5,
+        13
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        12,
+        13
+      ]
+    ],
+    [
+      [
+        -5,
+        13
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        -12,
+        13
+      ]
+    ]
+  ],
+  "claimed_p0": [
+    43,
+    169
+  ],
+  "claimed_p1": [
+    209,
+    338
+  ],
+  "claimed_p2": [
+    43,
+    338
+  ],
+  "lambda_neg": [
+    -2,
+    1
+  ],
+  "claimed_mu_neel_lo": [
+    2613127498569,
+    1073741824000
+  ],
+  "claimed_mu_neel_hi": [
+    83620079956207,
+    34359738368000
+  ]
+}

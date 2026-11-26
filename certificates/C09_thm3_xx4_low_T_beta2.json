@@ -1,0 +1,20 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C09",
+  "mode": "xx4_exact_thermodynamics_audit",
+  "description": "4-qubit periodic XX chain at beta=2 (T=1/2): strongly entangled omega_CMC in [362/1000, 363/1000]",
+  "beta": [
+    2,
+    1
+  ],
+  "taylor_terms": 24,
+  "claimed_omega_lo": [
+    181,
+    500
+  ],
+  "claimed_omega_hi": [
+    363,
+    1000
+  ],
+  "claimed_entangled": true
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C06",
+  "mode": "neel_singlet_cubic_audit",
+  "description": "Orthogonal square (+z,-z,+x,-x): p0=1/4 < 1/3, p1=5/8, p2=1/8, strictly dominated by Néel secular curve at lam=-1",
+  "bloch_vectors": [
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        -1,
+        1
+      ]
+    ],
+    [
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "claimed_p0": [
+    1,
+    4
+  ],
+  "claimed_p1": [
+    5,
+    8
+  ],
+  "claimed_p2": [
+    1,
+    8
+  ],
+  "lambda_neg": [
+    -1,
+    1
+  ],
+  "claimed_mu_neel_lo": [
+    52642173286477,
+    34359738368000
+  ],
+  "claimed_mu_neel_hi": [
+    13160543322119,
+    8589934592000
+  ]
+}

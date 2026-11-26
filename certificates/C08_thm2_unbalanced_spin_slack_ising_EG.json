@@ -1,0 +1,96 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C08",
+  "mode": "neel_singlet_cubic_audit",
+  "description": "Unbalanced (+z,+z,+z,-z) (p0=0, p1=3/4, p2=1/4) + exact analytical E_G >= 0.084 at Ising T=0.1 (lam=-1/2)",
+  "bloch_vectors": [
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        -1,
+        1
+      ]
+    ]
+  ],
+  "claimed_p0": [
+    0,
+    1
+  ],
+  "claimed_p1": [
+    3,
+    4
+  ],
+  "claimed_p2": [
+    1,
+    4
+  ],
+  "lambda_neg": [
+    -1,
+    2
+  ],
+  "claimed_mu_neel_lo": [
+    40251112068693,
+    34359738368000
+  ],
+  "claimed_mu_neel_hi": [
+    10062778017673,
+    8589934592000
+  ],
+  "witness_omega_cmc": [
+    61,
+    125
+  ],
+  "claimed_eg_lower": [
+    21,
+    250
+  ]
+}

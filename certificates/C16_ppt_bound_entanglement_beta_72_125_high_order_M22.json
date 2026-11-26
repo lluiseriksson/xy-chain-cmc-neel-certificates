@@ -1,0 +1,19 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C16",
+  "mode": "xx4_zero_float_ppt_bound_entanglement_audit",
+  "description": "High-order (M=22 Taylor terms, Gershgorin radius < 10^-43) zero-float PPT-bound entanglement proof at beta=72/125",
+  "beta": [
+    72,
+    125
+  ],
+  "taylor_terms": 22,
+  "claimed_omega_ub": [
+    999,
+    1000
+  ],
+  "claimed_min_ldlt_pivot_lb": [
+    1,
+    1000
+  ]
+}

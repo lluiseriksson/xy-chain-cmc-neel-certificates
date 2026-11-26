@@ -1,0 +1,28 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C01",
+  "mode": "cmc_polyhedron_duality_audit",
+  "description": "XX point N=10 T=0.1 three-mode regime (Table 1 of [1]): s=(138/1000,138/1000,31/1000)",
+  "s_x": [
+    69,
+    500
+  ],
+  "s_y": [
+    69,
+    500
+  ],
+  "s_z": [
+    31,
+    1000
+  ],
+  "claimed_omega_cmc": [
+    307,
+    2000
+  ],
+  "claimed_bsa_lower": [
+    1693,
+    2000
+  ],
+  "claimed_regime": "three_mode",
+  "claimed_entangled": true
+}

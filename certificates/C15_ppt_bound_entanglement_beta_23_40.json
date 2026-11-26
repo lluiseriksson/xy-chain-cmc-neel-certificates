@@ -1,0 +1,19 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C15",
+  "mode": "xx4_zero_float_ppt_bound_entanglement_audit",
+  "description": "Zero-float PPT-bound entanglement proof near upper edge beta=23/40 (T=40/23 ~ 1.7391): all 7 PT strictly PD (min pivot >= 3/2000) & omega < 0.9998",
+  "beta": [
+    23,
+    40
+  ],
+  "taylor_terms": 16,
+  "claimed_omega_ub": [
+    4999,
+    5000
+  ],
+  "claimed_min_ldlt_pivot_lb": [
+    3,
+    2000
+  ]
+}

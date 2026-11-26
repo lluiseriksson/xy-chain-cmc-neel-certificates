@@ -1,0 +1,28 @@
+{
+  "schema": "XY-CMC-NEEL-CERT-1.0",
+  "id": "C03",
+  "mode": "cmc_polyhedron_duality_audit",
+  "description": "Noncritical (gamma=0.5,h=0.5) planar zx regime dropping y-sector (sy=797/1000 > sx+sz=778/1000)",
+  "s_x": [
+    111,
+    1000
+  ],
+  "s_y": [
+    797,
+    1000
+  ],
+  "s_z": [
+    667,
+    1000
+  ],
+  "claimed_omega_cmc": [
+    389,
+    500
+  ],
+  "claimed_bsa_lower": [
+    111,
+    500
+  ],
+  "claimed_regime": "planar_zx",
+  "claimed_entangled": true
+}

@@ -1,0 +1,7 @@
+name = "XyChainCmcCert"
+version = "1.0.0"
+defaultTargets = ["XyChainCmcCert"]
+
+[[lean_lib]]
+name = "XyChainCmcCert"
+srcDir = "lean"
